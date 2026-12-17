@@ -31,8 +31,13 @@ Der Workflow unterstützt sowohl Projektseiten (`benutzername.github.io/reposito
 - JSON-Export/-Import zur Datensicherung.
 - Ziele, Aktivitäten und Einstellungen werden lokal mit IndexedDB im Browser gespeichert.
 - JSON-Export/-Import dient als manuelle Datensicherung und zum Übertragen zwischen Geräten.
+- Als Progressive Web App installierbar und nach dem ersten Laden auch offline nutzbar.
 
 **Wichtig:** GitHub Pages macht die Website von überall aus erreichbar. Die Daten bleiben jedoch auf dem jeweiligen Gerät und werden nicht automatisch synchronisiert. Auf dem Handy gespeicherte Einträge bleiben dort im Browser, bis Browserdaten gelöscht werden. Für den Umzug auf ein anderes Gerät kann ein JSON-Backup exportiert und dort importiert werden.
+
+## Auf dem Handy installieren
+
+Öffne die GitHub-Pages-Adresse auf dem Handy, nachdem die Seite mindestens einmal geladen wurde. Auf dem iPhone in Safari **Teilen → Zum Home-Bildschirm** wählen. Auf Android in Chrome das Menü öffnen und **App installieren** oder **Zum Startbildschirm hinzufügen** auswählen. Danach startet Momentum wie eine App und kann nach dem ersten Laden auch ohne Internet verwendet werden.
 
 ## Datensicherung
 
