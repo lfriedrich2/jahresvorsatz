@@ -9,7 +9,7 @@ export default defineConfig({
 		tailwindcss(),
 		VitePWA({
 			registerType: 'autoUpdate',
-			includeAssets: ['pwa-icon.svg'],
+			includeAssets: ['pwa-icon.svg', 'pwa-icon-192.png', 'pwa-icon-512.png', 'apple-touch-icon.png'],
 			manifest: {
 				name: 'Momentum — Mein Jahr 2027',
 				short_name: 'Momentum',
@@ -21,7 +21,9 @@ export default defineConfig({
 				background_color: '#101210',
 				theme_color: '#101210',
 				icons: [
-					{ src: 'pwa-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+					{ src: 'pwa-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+					{ src: 'pwa-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+					{ src: 'pwa-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
 				],
 			},
 			workbox: {

@@ -1,6 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#101210"/>
-  <path d="M256 78 292 190 405 151 342 253 445 314 326 321 331 441 256 349 181 441 186 321 67 314 170 253 107 151 220 190Z" fill="#b5f36d"/>
-  <circle cx="256" cy="256" r="47" fill="#101210"/>
-  <circle cx="256" cy="256" r="27" fill="#b5f36d"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="tile" x1="72" y1="44" x2="440" y2="476" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#20271d"/>
+      <stop offset="1" stop-color="#101210"/>
+    </linearGradient>
+    <linearGradient id="momentum" x1="120" y1="355" x2="385" y2="164" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8fdc49"/>
+      <stop offset="1" stop-color="#d7ff93"/>
+    </linearGradient>
+    <filter id="glow" x="96" y="116" width="320" height="300" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="13"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#tile)"/>
+  <circle cx="376" cy="163" r="98" fill="#b5f36d" fill-opacity=".055"/>
+  <path d="M121 365V204c0-14 16-22 27-13l108 86 108-86c11-9 27-1 27 13v161" stroke="#b5f36d" stroke-linecap="round" stroke-linejoin="round" stroke-width="49" opacity=".55" filter="url(#glow)"/>
+  <path d="M121 365V204c0-14 16-22 27-13l108 86 108-86c11-9 27-1 27 13v161" stroke="url(#momentum)" stroke-linecap="round" stroke-linejoin="round" stroke-width="35"/>
+  <circle cx="391" cy="177" r="25" fill="#101210"/>
+  <circle cx="391" cy="177" r="13" fill="#d7ff93"/>
 </svg>
