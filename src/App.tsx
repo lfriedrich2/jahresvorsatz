@@ -142,7 +142,17 @@ function AchievementsPage({goals,activities,goalValue}:{goals:Goal[];activities:
 
 function SettingsPage({settings,save,exportData,importData}:{settings:AppSettings;save:(s:AppSettings)=>void;exportData:()=>void;importData:(f?:File)=>void}) { const [name,setName] = useState(settings.displayName);
 const [reminder,setReminder] = useState(settings.dailyReminder);
+const [storageStatus,setStorageStatus] = useState<'checking'|'granted'|'not-granted'|'unsupported'>('checking');
 useEffect(() => { setName(settings.displayName); setReminder(settings.dailyReminder); }, [settings]);
+useEffect(() => {
+  if (!navigator.storage?.persisted) { setStorageStatus('unsupported'); return; }
+  void navigator.storage.persisted().then(persisted => setStorageStatus(persisted ? 'granted' : 'not-granted')).catch(() => setStorageStatus('not-granted'));
+}, []);
+const protectStorage = async () => {
+  if (!navigator.storage?.persist) { setStorageStatus('unsupported'); return; }
+  try { setStorageStatus(await navigator.storage.persist() ? 'granted' : 'not-granted'); }
+  catch { setStorageStatus('not-granted'); }
+};
 return <>
   <div className="page-heading"><div><div className="eyebrow">DEIN MOMENTUM, DEINE EINSTELLUNGEN</div><h1>Dein <em>Bereich</em></h1><p>Verwalte deine persönlichen Einstellungen und sichere deine Daten.</p></div></div>
   <div className="settings-layout">
@@ -164,13 +174,17 @@ return <>
           <div className="settings-icon blue"><ShieldCheck size={19}/></div>
           <div><h2>Deine Daten</h2><p>Alle Daten liegen lokal in diesem Browser auf deinem Gerät.</p></div>
         </div>
-        <div className="privacy-note"><ShieldCheck size={17}/><span>Deine Vorsätze und Aktivitäten verlassen niemals deinen Browser. Momentum benötigt kein Konto und keinen Server.</span></div>
+        <div className="privacy-note"><ShieldCheck size={17}/><span>Deine Einträge liegen in der IndexedDB dieses Browsers. Sie bleiben normalerweise auch nach Neustarts, ohne Internet und bei App-Updates erhalten.</span></div>
+        <div className="settings-row">
+          <div><b>{storageStatus === 'granted' ? 'Speicherschutz aktiv' : storageStatus === 'unsupported' ? 'Speicherschutz nicht verfügbar' : 'Speicher vor Bereinigung schützen'}</b><span>{storageStatus === 'granted' ? 'Der Browser soll die App-Daten nicht automatisch wegen Speicherplatzmangels löschen.' : storageStatus === 'unsupported' ? 'Dieser Browser bietet keine Anfrage für dauerhaften Speicher an.' : 'Bitte den Browser, die App-Daten nicht automatisch zu entfernen.'}</span></div>
+          {storageStatus !== 'granted' && storageStatus !== 'unsupported' && <button className="button button-secondary" onClick={() => void protectStorage()} disabled={storageStatus === 'checking'}>Schutz aktivieren</button>}
+        </div>
         <div className="data-actions">
           <button className="button button-secondary" onClick={exportData}><Download size={16}/> JSON exportieren</button>
           <label className="button button-secondary upload-button"><Upload size={16}/> JSON importieren<input type="file" accept="application/json,.json" onChange={e=>{void importData(e.target.files?.[0]);e.currentTarget.value=''}}/></label>
         </div>
       </section>
-      <div className="settings-footnote"><CircleHelp size={15}/> Ein Import ersetzt alle aktuell gespeicherten Daten. Exportiere zuerst eine Sicherung.</div>
+      <div className="settings-footnote"><CircleHelp size={15}/> Für echte Sicherheit regelmäßig JSON exportieren und außerhalb des Handys sichern. Der Browser-Speicherschutz kann Datenverlust bei manueller Löschung oder Deinstallation nicht verhindern. Ein Import ersetzt alle aktuellen Daten.</div>
     </div>
     <aside className="panel settings-aside">
       <div className="aside-orbit"><div><Sparkles size={24}/></div></div>
