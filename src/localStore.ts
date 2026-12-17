@@ -10,8 +10,10 @@ export async function loadLocalData(): Promise<LocalData> {
     db.activities.toArray(),
     db.settings.get('main'),
   ]);
+  const restoredGoals = goals.map(goal => goal.active ? goal : { ...goal, active: true });
+  if (restoredGoals.some((goal, index) => goal.active !== goals[index].active)) await db.goals.bulkPut(restoredGoals);
   return {
-    goals,
+    goals: restoredGoals,
     activities,
     settings: settings ?? { id: 'main', year: 2027, displayName: 'Mein Jahr', dailyReminder: false },
   };
@@ -27,11 +29,6 @@ export async function deleteLocalGoal(id: number) {
     await db.activities.where('goalId').equals(id).delete();
     await db.goals.delete(id);
   });
-}
-
-export async function toggleLocalGoal(goal: Goal) {
-  if (goal.id === undefined) throw new Error('Vorsatz ohne ID kann nicht geändert werden.');
-  await db.goals.update(goal.id, { active: !goal.active });
 }
 
 export async function saveLocalActivity(activity: Activity) {
