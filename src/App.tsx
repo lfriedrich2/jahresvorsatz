@@ -31,7 +31,6 @@ function App() {
   const [activeMonth, setActiveMonth] = useState(() => new Date().getFullYear() === 2027 ? new Date().getMonth() : 0);
   const [filterCategory, setFilterCategory] = useState('Alle');
   const [toast, setToast] = useState('');
-  const [celebration, setCelebration] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -57,22 +56,6 @@ function App() {
   const yearCompletion = activeGoals.length ? Math.round(activeGoals.reduce((s, g) => s + Math.min(1, activities.filter(a => a.goalId === g.id && a.date.startsWith('2027')).reduce((n, a) => n + a.amount, 0) / (g.monthlyTarget * 12)) / activeGoals.length, 0) * 100) : 0;
   const monthlyCompletion = activeGoals.length ? Math.min(100, Math.floor(activeGoals.reduce((s, g) => s + Math.min(goalValue(g.id!, currentMonth) / Math.max(g.monthlyTarget, 1), 1), 0) / activeGoals.length * 100)) : 0;
   const finishedGoals = activeGoals.filter(g => goalValue(g.id!, currentMonth) >= g.monthlyTarget).length;
-  useEffect(() => {
-    if (loading || activeGoals.length === 0 || finishedGoals !== activeGoals.length) return;
-    const key = `momentum-celebrated-${currentMonth}`;
-    try {
-      if (window.localStorage.getItem(key)) return;
-      window.localStorage.setItem(key, 'true');
-    } catch {
-      // Still celebrate this completion if persistent browser storage is unavailable.
-    }
-    setCelebration(true);
-  }, [loading, activeGoals.length, finishedGoals, currentMonth]);
-  useEffect(() => {
-    if (!celebration) return;
-    const timeout = window.setTimeout(() => setCelebration(false), 6500);
-    return () => window.clearTimeout(timeout);
-  }, [celebration]);
   const chartData = monthNames.map((name, i) => {
     const key = `2027-${String(i + 1).padStart(2, '0')}`;
     const entries = activities.filter(a => monthKey(a.date) === key);
@@ -120,7 +103,6 @@ function App() {
     </main>
     {modal === 'goal' && <GoalModal goal={editingGoal} close={() => setModal(null)} save={saveGoal} />}
     {modal === 'activity' && <ActivityModal goals={goals} activity={editingActivity} initialDate={editingActivity?.date ?? currentIso()} close={() => { setModal(null); }} save={saveActivity} remove={deleteActivity} />}
-    {celebration && <div className="toast celebration-toast" role="status"><Sparkles size={19}/> Glückwunsch, du hast es diesen Monat geschafft!!!</div>}
     {toast && <div className="toast"><CheckCircle2 size={18}/>{toast}</div>}
   </div>;
 }
