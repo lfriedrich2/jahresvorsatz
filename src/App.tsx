@@ -29,6 +29,7 @@ function App() {
   const [modal, setModal] = useState<'goal' | 'activity' | null>(null);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
+  const [activityInitialDate, setActivityInitialDate] = useState('2027-01-01');
   const [activeMonth, setActiveMonth] = useState(() => new Date().getFullYear() === 2027 ? new Date().getMonth() : 0);
   const [filterCategory, setFilterCategory] = useState('Alle');
   const [toast, setToast] = useState('');
@@ -72,11 +73,11 @@ function App() {
 
   const navigate = (id: string) => { setPage(id); setMobileOpen(false); };
   const openGoal = (goal?: Goal) => { setEditingGoal(goal ?? null); setModal('goal'); };
-  const openActivity = (activity?: Activity, _day?: string) => { setEditingActivity(activity ?? null); setModal('activity'); };
+  const openActivity = (activity?: Activity, day?: string) => { setEditingActivity(activity ?? null); setActivityInitialDate(activity?.date ?? day ?? currentIso()); setModal('activity'); };
   const flash = (message: string) => setToast(message);
   const saveGoal = async (goal: Goal) => { try { await saveLocalGoal(goal); await refresh(); setModal(null); flash(goal.id ? 'Vorsatz aktualisiert' : 'Neuer Vorsatz angelegt'); } catch (error) { flash(error instanceof Error ? `Speichern fehlgeschlagen: ${error.message}` : 'Vorsatz konnte nicht gespeichert werden'); } };
   const removeGoal = async (goal: Goal) => { if (!window.confirm(`„${goal.name}“ und alle zugehörigen Aktivitäten löschen?`)) return; try { await deleteLocalGoal(goal.id!); await refresh(); flash('Vorsatz gelöscht'); } catch (error) { flash(error instanceof Error ? `Löschen fehlgeschlagen: ${error.message}` : 'Vorsatz konnte nicht gelöscht werden'); } };
-  const saveActivity = async (activity: Activity) => { if (!activity.id && monthKey(activity.date) !== currentIso().slice(0, 7)) { flash('Neue Aktivitäten kannst du nur im aktuellen Monat eintragen'); return; } try { await saveLocalActivity(activity); await refresh(); setModal(null); flash(activity.id ? 'Aktivität aktualisiert' : 'Aktivität gespeichert'); } catch (error) { flash(error instanceof Error ? `Speichern fehlgeschlagen: ${error.message}` : 'Aktivität konnte nicht gespeichert werden'); } };
+  const saveActivity = async (activity: Activity) => { try { await saveLocalActivity(activity); await refresh(); setModal(null); flash(activity.id ? 'Aktivität aktualisiert' : 'Aktivität gespeichert'); } catch (error) { flash(error instanceof Error ? `Speichern fehlgeschlagen: ${error.message}` : 'Aktivität konnte nicht gespeichert werden'); } };
   const deleteActivity = async (activity: Activity) => { if (!window.confirm('Diesen Eintrag wirklich löschen?')) return; try { await deleteLocalActivity(activity.id!); await refresh(); setModal(null); flash('Aktivität gelöscht'); } catch (error) { flash(error instanceof Error ? `Löschen fehlgeschlagen: ${error.message}` : 'Aktivität konnte nicht gelöscht werden'); } };
 
   const exportData = async () => { const data = { version: 1, exportedAt: new Date().toISOString(), goals, activities, settings }; const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'momentum-jahresvorsatz-2027.json'; a.click(); URL.revokeObjectURL(url); flash('Export erstellt'); };
@@ -105,7 +106,7 @@ function App() {
       </div>
     </main>
     {modal === 'goal' && <GoalModal goal={editingGoal} close={() => setModal(null)} save={saveGoal} />}
-    {modal === 'activity' && <ActivityModal goals={goals} activity={editingActivity} initialDate={editingActivity?.date ?? currentIso()} close={() => { setModal(null); }} save={saveActivity} remove={deleteActivity} />}
+    {modal === 'activity' && <ActivityModal goals={goals} activity={editingActivity} initialDate={activityInitialDate} close={() => { setModal(null); }} save={saveActivity} remove={deleteActivity} />}
     {toast && <div className="toast"><CheckCircle2 size={18}/>{toast}</div>}
   </div>;
 }
@@ -239,7 +240,7 @@ return <>
       <span>DEIN JAHR 2027</span>
       <h3>Fortschritt, der<br/>dir gehört.</h3>
       <p>Ein ruhiger Ort für deine Ziele, Routinen und all die kleinen Dinge, die dich weiterbringen.</p>
-      <div className="aside-meta"><span>Momentum</span><span>Version 1.0.3</span></div>
+      <div className="aside-meta"><span>Momentum</span><span>Version 1.0.4</span></div>
     </aside>
   </div>
 </>; }

@@ -17,7 +17,7 @@ export function trackingCutoffDate(year: number, now = new Date()): string {
   const today = localIsoDate(now);
   const start = `${year}-01-01`;
   const end = `${year}-12-31`;
-  if (today < start) return `${year - 1}-12-31`;
+  if (today < start) return end;
   if (today > end) return end;
   return today;
 }
