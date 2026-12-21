@@ -240,7 +240,7 @@ return <>
       <span>DEIN JAHR 2027</span>
       <h3>Fortschritt, der<br/>dir gehört.</h3>
       <p>Ein ruhiger Ort für deine Ziele, Routinen und all die kleinen Dinge, die dich weiterbringen.</p>
-      <div className="aside-meta"><span>Momentum</span><span>Version 1.1.2</span></div>
+      <div className="aside-meta"><span>Momentum</span><span>Version 1.1.1</span></div>
     </aside>
   </div>
 </>; }

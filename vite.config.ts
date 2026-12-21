@@ -9,9 +9,7 @@ export default defineConfig({
 		tailwindcss(),
 		VitePWA({
 			registerType: 'autoUpdate',
-			// Bisherige Icons behalten, aber vorerst nicht mehr aktiv einbinden:
-			// includeAssets: ['pwa-icon.svg', 'pwa-icon-192.png', 'pwa-icon-512.png', 'apple-touch-icon.png'],
-			includeAssets: ['seal-icon.svg'],
+			includeAssets: ['seal-icon.svg', 'seal-icon-180.png', 'seal-icon-192.png', 'seal-icon-512.png'],
 			manifest: {
 				name: 'Momentum — Mein Jahr 2027',
 				short_name: 'Momentum',
@@ -24,10 +22,8 @@ export default defineConfig({
 				theme_color: '#101210',
 				icons: [
 					{ src: 'seal-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-					// Frühere Raster-Icons bleiben erhalten, sind aber vorerst deaktiviert:
-					// { src: 'pwa-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-					// { src: 'pwa-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-					// { src: 'pwa-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+					{ src: 'seal-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+					{ src: 'seal-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
 				],
 			},
 			workbox: {
