@@ -40,6 +40,10 @@ export async function deleteLocalActivity(id: number) {
   await db.activities.delete(id);
 }
 
+export async function deleteLocalActivitiesByMonth(month: string) {
+  return db.activities.where('date').startsWith(month).delete();
+}
+
 export async function saveLocalSettings(settings: AppSettings) {
   await db.settings.put(settings);
 }

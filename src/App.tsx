@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Activity as ActivityIcon, ArrowDownRight, ArrowRight, ArrowUpRight, Award, BarChart3, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Dumbbell, Footprints, Heart, Leaf, Menu, MoreHorizontal, Plus, Salad, Settings, ShieldCheck, Sparkles, Target, Timer, Trophy, X, Zap, CupSoda, Pencil, Trash2, Download, Upload, Flame, TrendingUp, type LucideIcon } from 'lucide-react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { deleteLocalActivity, deleteLocalGoal, loadLocalData, replaceLocalData, saveLocalActivity, saveLocalGoal, saveLocalSettings } from './localStore';
+import { deleteLocalActivitiesByMonth, deleteLocalActivity, deleteLocalGoal, loadLocalData, replaceLocalData, saveLocalActivity, saveLocalGoal, saveLocalSettings } from './localStore';
 import type { Activity, AppSettings, Category, Goal } from './types';
 import MonthlyRecap from './MonthlyRecap';
 import { elapsedMonthsInYear, isMonthInFuture, localIsoDate, trackingCutoffDate } from './dateUtils';
@@ -79,6 +79,19 @@ function App() {
   const removeGoal = async (goal: Goal) => { if (!window.confirm(`„${goal.name}“ und alle zugehörigen Aktivitäten löschen?`)) return; try { await deleteLocalGoal(goal.id!); await refresh(); flash('Vorsatz gelöscht'); } catch (error) { flash(error instanceof Error ? `Löschen fehlgeschlagen: ${error.message}` : 'Vorsatz konnte nicht gelöscht werden'); } };
   const saveActivity = async (activity: Activity) => { try { await saveLocalActivity(activity); await refresh(); setModal(null); flash(activity.id ? 'Aktivität aktualisiert' : 'Aktivität gespeichert'); } catch (error) { flash(error instanceof Error ? `Speichern fehlgeschlagen: ${error.message}` : 'Aktivität konnte nicht gespeichert werden'); } };
   const deleteActivity = async (activity: Activity) => { if (!window.confirm('Diesen Eintrag wirklich löschen?')) return; try { await deleteLocalActivity(activity.id!); await refresh(); setModal(null); flash('Aktivität gelöscht'); } catch (error) { flash(error instanceof Error ? `Löschen fehlgeschlagen: ${error.message}` : 'Aktivität konnte nicht gelöscht werden'); } };
+  const deleteActivitiesForMonth = async (month: string) => {
+    const count = activities.filter(activity => monthKey(activity.date) === month).length;
+    if (count === 0) return;
+    const monthName = monthNames[Number(month.slice(5, 7)) - 1];
+    if (!window.confirm(`Alle ${count} Aktivitäten aus ${monthName} 2027 endgültig löschen?`)) return;
+    try {
+      const deletedCount = await deleteLocalActivitiesByMonth(month);
+      await refresh();
+      flash(`${deletedCount} Aktivitäten aus ${monthName} gelöscht`);
+    } catch (error) {
+      flash(error instanceof Error ? `Löschen fehlgeschlagen: ${error.message}` : 'Aktivitäten konnten nicht gelöscht werden');
+    }
+  };
 
   const exportData = async () => { const data = { version: 1, exportedAt: new Date().toISOString(), goals, activities, settings }; const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'momentum-jahresvorsatz-2027.json'; a.click(); URL.revokeObjectURL(url); flash('Export erstellt'); };
   const importData = async (file?: File) => { if (!file) return; try { const parsed = JSON.parse(await file.text()); if (!Array.isArray(parsed.goals) || !Array.isArray(parsed.activities)) throw new Error('Ungültiges Format'); if (!window.confirm('Import ersetzt die aktuell gespeicherten Vorsätze und Aktivitäten. Fortfahren?')) return; await replaceLocalData(parsed.goals, parsed.activities, parsed.settings ?? settings); await refresh(); flash('Daten erfolgreich importiert'); } catch (error) { flash(error instanceof Error ? `Import fehlgeschlagen: ${error.message}` : 'Import fehlgeschlagen: JSON-Datei prüfen'); } };
@@ -98,7 +111,7 @@ function App() {
       <div className="content">
         {page === 'dashboard' && <Dashboard goals={goals} activeGoals={activeGoals} monthlyGoalStats={monthlyGoalStats} monthActivities={monthActivities} recentActivities={recentActivities} activityLookup={activityLookup} month={activeMonth} setMonth={setActiveMonth} yearCompletion={yearCompletion} monthlyCompletion={monthlyCompletion} finishedGoals={finishedGoals} chartData={chartData} onAdd={() => openActivity()} onEditGoal={openGoal} onNavigate={navigate} goalValue={goalValue} />}
         {page === 'goals' && <GoalsPage goals={goals} onAdd={() => openGoal()} onEdit={openGoal} onDelete={removeGoal} goalValue={goalValue} month={currentMonth} filter={filterCategory} setFilter={setFilterCategory} />}
-        {page === 'log' && <ActivityPage goals={goals} activities={activities} activityLookup={activityLookup} onAdd={() => openActivity()} onEdit={openActivity} onDelete={deleteActivity} />}
+        {page === 'log' && <ActivityPage goals={goals} activities={activities} activityLookup={activityLookup} month={currentMonth} onAdd={() => openActivity()} onEdit={openActivity} onDelete={deleteActivity} onDeleteMonth={deleteActivitiesForMonth} />}
         {page === 'calendar' && <CalendarPage month={activeMonth} setMonth={setActiveMonth} activities={activities} activityLookup={activityLookup} onAdd={openActivity} onEdit={openActivity} />}
         {page === 'stats' && <><StatsPage goals={goals} activities={trackedActivities} chartData={chartData} currentMonth={currentMonth} goalValue={goalValue} activeGoals={activeGoals} elapsedMonths={elapsedMonthsInYear(2027)} /><MonthlyRecap goals={activeGoals} activities={trackedActivities} month={currentMonth} setMonth={setActiveMonth} goalValue={goalValue} /></>}
         {page === 'achievements' && <AchievementsPage goals={goals} activities={trackedActivities} goalValue={goalValue} />}
@@ -130,13 +143,24 @@ function GoalsPage({goals,onAdd,onEdit,onDelete,goalValue,month,filter,setFilter
   return <><div className="page-heading"><div><div className="eyebrow">DEINE ROUTINE, DEINE REGELN</div><h1>Meine <em>Vorsätze</em></h1><p>Gestalte Ziele, die zu deinem Leben passen.</p></div><button className="button button-primary" onClick={onAdd}><Plus size={17}/> Neuer Vorsatz</button></div><div className="filter-row"><div className="filter-chips">{['Alle',...categories].map(c=><button key={c} className={`filter-chip ${filter===c?'filter-active':''}`} onClick={()=>setFilter(c)}>{c}{c==='Alle'&&<span>{goals.length}</span>}</button>)}</div><span className="muted-count">{filtered.length} Vorsätze</span></div><div className="goal-manage-grid">{filtered.map(g=>{const I=iconMap[g.icon]??Target;const value=goalValue(g.id!,month);const progress=pct(value,g.monthlyTarget);return <article className="manage-card" key={g.id}><div className="manage-card-head"><div className="goal-icon" style={{background:`${g.color}18`,color:g.color}}><I size={20}/></div><div className="manage-actions"><button className="icon-button" title="Bearbeiten" onClick={()=>onEdit(g)}><Pencil size={15}/></button><button className="icon-button danger-hover" title="Löschen" onClick={()=>onDelete(g)}><Trash2 size={15}/></button></div></div><span className="category-label">{g.category}</span><h3>{g.name}</h3><p className="manage-description">{g.description||'Ein Vorsatz für dein bestes Jahr.'}</p><div className="manage-progress"><div className="bar-track"><div className="bar-fill" style={{width:`${Math.min(progress,100)}%`,background:g.color}}/></div><b style={{color:g.color}}>{progress}%</b></div><div className="manage-footer"><span>{formatNumber(value)} / {formatNumber(g.monthlyTarget)} {g.unit}</span>{' '}<span>{progress>=100?'Monatsziel erreicht':'Monatsziel'}</span></div></article>})}</div>{!filtered.length&&<div className="empty-state"><div className="empty-icon"><Target size={22}/></div><b>Noch keine Vorsätze</b><span>Lege deinen ersten Vorsatz für 2027 an.</span><button className="button button-primary" onClick={onAdd}><Plus size={16}/> Vorsatz erstellen</button></div>}</>;
 }
 
-function ActivityPage({goals,activities,activityLookup,onAdd,onEdit,onDelete}:{goals:Goal[];activities:Activity[];activityLookup:Map<number,Goal>;onAdd:()=>void;onEdit:(a:Activity)=>void;onDelete:(a:Activity)=>void}) {
+function ActivityPage({goals,activities,activityLookup,month,onAdd,onEdit,onDelete,onDeleteMonth}:{goals:Goal[];activities:Activity[];activityLookup:Map<number,Goal>;month:string;onAdd:()=>void;onEdit:(a:Activity)=>void;onDelete:(a:Activity)=>void;onDeleteMonth:(month:string)=>void}) {
   const [selected,setSelected] = useState('Alle');
+  const [deleteMonth,setDeleteMonth] = useState(month);
   const filtered = [...activities].sort((a,b) => b.date.localeCompare(a.date)).filter(a => selected === 'Alle' || String(a.goalId) === selected);
+  const monthActivityCount = activities.filter(activity => monthKey(activity.date) === deleteMonth).length;
   return <>
     <div className="page-heading"><div><div className="eyebrow">DEIN PROTOKOLL</div><h1>Aktivitäten</h1><p>Eintragen geht schnell: Vorsatz auswählen, Anzahl eingeben, fertig.</p></div><button className="button button-primary" onClick={onAdd}><Plus size={17}/> Eintragen</button></div>
     <div className="list-toolbar"><div><div className="section-kicker">ALLE EINTRÄGE</div><h2>{activities.length} Aktivitäten</h2></div><select className="input-select compact-select" value={selected} onChange={e=>setSelected(e.target.value)}><option value="Alle">Alle Vorsätze</option>{goals.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
     <div className="panel activity-list">{filtered.length ? filtered.map(a => { const g = activityLookup.get(a.goalId); const I = iconMap[g?.icon ?? 'target'] ?? Target; return <div className="activity-item" key={a.id}><div className="activity-item-icon" style={{background:`${g?.color??'#b5f36d'}18`,color:g?.color??'#b5f36d'}}><I size={18}/></div><div className="activity-item-main"><b>{g?.name??'Gelöschter Vorsatz'}</b><span>{dateLabel(a.date)}{a.note?` · ${a.note}`:''}</span></div><strong className="activity-amount">{a.amount}<small> {g?.unit}</small></strong><button className="icon-button" title="Bearbeiten" onClick={()=>onEdit(a)}><Pencil size={15}/></button><button className="icon-button danger-hover" title="Löschen" onClick={()=>onDelete(a)}><Trash2 size={15}/></button></div>}) : <div className="empty-state"><div className="empty-icon"><ActivityIcon size={22}/></div><b>Noch keine Aktivitäten</b><span>Dein erster Eintrag dauert nur einen Moment.</span><button className="button button-primary" onClick={onAdd}><Plus size={16}/> Jetzt eintragen</button></div>}</div>
+    <section className="panel activity-bulk-panel" aria-labelledby="bulk-delete-title">
+      <div className="activity-bulk-copy"><div className="section-kicker">MONAT AUFRÄUMEN</div><h2 id="bulk-delete-title">Aktivitäten gesammelt löschen</h2><p>Alle Einträge des ausgewählten Monats werden entfernt.</p></div>
+      <div className="activity-bulk-controls">
+        <select className="input-select" aria-label="Monat zum Löschen auswählen" value={deleteMonth} onChange={event=>setDeleteMonth(event.target.value)}>
+          {monthNames.map((name,index)=><option key={name} value={`2027-${String(index+1).padStart(2,'0')}`}>{name} 2027</option>)}
+        </select>
+        <button className="button button-danger" onClick={()=>onDeleteMonth(deleteMonth)} disabled={monthActivityCount===0}><Trash2 size={15}/>{monthActivityCount===0?'Keine Aktivitäten':`Alle ${monthActivityCount} löschen`}</button>
+      </div>
+    </section>
   </>;
 }
 
@@ -240,7 +264,7 @@ return <>
       <span>DEIN JAHR 2027</span>
       <h3>Fortschritt, der<br/>dir gehört.</h3>
       <p>Ein ruhiger Ort für deine Ziele, Routinen und all die kleinen Dinge, die dich weiterbringen.</p>
-      <div className="aside-meta"><span>Momentum</span><span>Version 1.1.1</span></div>
+      <div className="aside-meta"><span>Momentum</span><span>Version 1.1.3</span></div>
     </aside>
   </div>
 </>; }
